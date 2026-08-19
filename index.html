@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Wortschatz-Prüfungstraining B2</title>
+<style>
+  :root{
+    --cream:#FFFBF1;
+    --sun:#FFD23F;
+    --coral:#FF6F91;
+    --sky:#3FB8E8;
+    --leaf:#6FCF6F;
+    --plum:#3E2145;
+    --plum-soft:#6B4C74;
+    --babypink:#FFC1D9;
+    --violet:#8E5FE0;
+    --white:#FFFFFF;
+    --line:#EADFF5;
+    --shadow: 0 6px 0 rgba(62,33,69,0.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:Verdana, "Segoe UI", Tahoma, sans-serif;
+    background:
+      radial-gradient(circle at 10% 10%, #FFF3D6 0%, transparent 40%),
+      radial-gradient(circle at 90% 20%, #D9F3FF 0%, transparent 40%),
+      radial-gradient(circle at 30% 90%, #FFE1EC 0%, transparent 45%),
+      var(--cream);
+    color:var(--plum);
+    min-height:100vh;
+    overflow-x:hidden;
+    font-size:18px;
+  }
+  h1,h2,h3{font-family:"Trebuchet MS", Verdana, sans-serif; margin:0;}
+  button{font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .app{max-width:900px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+
+  /* ---------- TOP EXAM BAR ---------- */
+  .examBar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px; background:var(--white); border-bottom:3px solid var(--line);
+    position:sticky; top:0; z-index:50;
+  }
+  .examBar .brand{font-weight:bold; font-size:16px; color:var(--plum-soft); display:flex; align-items:center; gap:8px;}
+  .examBar .brand .dot{width:12px;height:12px;border-radius:50%;background:var(--coral);}
+  .steps{display:flex; gap:10px;}
+  .step{
+    display:flex; align-items:center; gap:6px; font-size:13px; font-weight:bold;
+    padding:6px 12px; border-radius:20px; background:#F3ECFA; color:var(--plum-soft);
+    border:2px solid transparent; cursor:pointer; transition:transform .1s;
+  }
+  .step:active{transform:scale(0.94);}
+  .step.active{background:var(--sun); color:var(--plum); border-color:#E8B800;}
+  .step.done{background:var(--leaf); color:white;}
+
+  /* ---------- SCREENS ---------- */
+  .screen{display:none; flex:1; flex-direction:column; padding:20px 16px 60px;}
+  .screen.active{display:flex;}
+
+  /* ---------- START SCREEN ---------- */
+  #screen-start{align-items:center; justify-content:center; text-align:center; gap:22px;}
+  .heroFlower{font-size:70px; line-height:1;}
+  #screen-start h1{font-size:30px; color:var(--plum);}
+  #screen-start p{font-size:18px; color:var(--plum-soft); max-width:520px; line-height:1.5;}
+  .bigBtn{
+    background:var(--coral); color:white; border:none; border-radius:16px;
+    padding:16px 36px; font-size:20px; font-weight:bold; box-shadow:var(--shadow);
+    transition:transform .1s;
+  }
+  .bigBtn:active{transform:translateY(4px); box-shadow:none;}
+  .bigBtn.secondary{background:var(--sky);}
+  .bigBtn.leaf{background:var(--leaf);}
+  .bigBtn.small{padding:11px 20px; font-size:16px; border-radius:12px;}
+  .bigBtn.ghost{background:#EDE6F5; color:var(--plum-soft);}
+  .bigBtn:disabled{background:#D8CFE0; color:#9C8FA8; box-shadow:none; cursor:not-allowed;}
+  .teilPicker{margin-top:6px; display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .teilPickerLabel{font-size:14px; color:var(--plum-soft);}
+  .teilPickerRow{display:flex; gap:10px; flex-wrap:wrap; justify-content:center;}
+
+  /* ---------- ROUND HEADER ---------- */
+  .roundHead{margin-bottom:14px;}
+  .roundHead .kicker{font-size:13px; font-weight:bold; letter-spacing:1px; color:var(--coral); text-transform:uppercase;}
+  .roundHead h2{font-size:24px; margin-top:4px;}
+  .roundHead .doorTag{
+    display:inline-block; margin-top:8px; background:var(--sun); color:var(--plum);
+    padding:4px 14px; border-radius:20px; font-weight:bold; font-size:14px;
+  }
+  .instructions{background:var(--white); border:2px dashed var(--line); border-radius:14px; padding:12px 16px; font-size:15px; color:var(--plum-soft); margin-bottom:16px;}
+
+  /* ---------- WORD POOL ---------- */
+  .pool{
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+    background:var(--white); border-radius:18px; padding:16px; margin-bottom:22px;
+    box-shadow:var(--shadow); min-height:64px;
+  }
+  .chip{
+    background:var(--sky); color:white; padding:9px 14px; border-radius:22px;
+    font-size:clamp(13px,3.4vw,16px); font-weight:bold; touch-action:none; user-select:none;
+    box-shadow:0 3px 0 rgba(0,0,0,0.15); white-space:nowrap;
+  }
+  .chip.dragging{opacity:0.85; box-shadow:0 10px 18px rgba(0,0,0,0.25); cursor:grabbing;}
+  .chip.placed-ghost{visibility:hidden;}
+
+  /* ---------- SYNONYM LISTS (ROUND 1) ---------- */
+  .flowerRow{display:flex; flex-wrap:nowrap; gap:14px; justify-content:center; margin-bottom:20px; align-items:flex-start;}
+  .flowerWrap{
+    background:var(--white); border-radius:16px; padding:12px 10px; box-shadow:var(--shadow);
+    flex:1 1 0; min-width:0; max-width:460px;
+  }
+  .flowerLabel{
+    font-weight:bold; margin-bottom:10px; font-size:clamp(13px,3.6vw,17px); color:white; text-align:center;
+    background:var(--sun); color:var(--plum); padding:7px 8px; border-radius:12px;
+  }
+  .slotList{display:flex; flex-direction:column; gap:8px;}
+  .slot{
+    background:#FAF6FF; border:3px solid var(--line); border-radius:12px;
+    min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:6px 6px; font-size:clamp(11px,3vw,15px); font-weight:bold; color:var(--plum); line-height:1.2;
+  }
+  .slot.hover{border-color:var(--sky); background:#EAF8FF;}
+  .slot.empty::before{content:"…"; color:#C0B4CC; font-weight:normal; font-size:14px;}
+  .slot .chip{width:100%; background:transparent; box-shadow:none; color:inherit; font-weight:bold;
+    white-space:normal; padding:2px; text-align:center;}
+  .slot.correct{background:var(--babypink); border-color:#FF9FC4;}
+  .slot.wrong{background:var(--violet); border-color:#6E3FC0; color:white;}
+
+  .actionRow{display:flex; gap:14px; justify-content:center; margin-top:10px; flex-wrap:wrap;}
+
+  /* ---------- ROUND 2 ---------- */
+  .r2Top{display:flex; align-items:flex-start; gap:14px; margin-bottom:16px;}
+  .r2Top .pool{flex:1; margin-bottom:0; min-width:0;}
+  .scoreFlower{
+    flex-shrink:0;
+    background:var(--white); border-radius:50%; width:78px; height:78px;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    box-shadow:var(--shadow); border:4px solid var(--sun);
+  }
+  .scoreFlower .num{font-size:16px; font-weight:bold; color:var(--plum);}
+  .scoreFlower .lbl{font-size:9px; color:var(--plum-soft);}
+  .paragraphBox{
+    background:var(--white); border-radius:18px; padding:22px; box-shadow:var(--shadow);
+    font-size:19px; line-height:2.1; color:var(--plum); margin-bottom:20px;
+    max-height:min(48vh, 440px); overflow-y:auto; -webkit-overflow-scrolling:touch;
+    border:3px solid var(--line);
+  }
+  .paragraphBox h3{font-size:19px; margin-bottom:10px; color:var(--coral);}
+  .blank{
+    display:inline-flex; align-items:center; justify-content:center; min-width:120px;
+    border-bottom:3px solid var(--plum-soft); background:#F7F1FC; border-radius:8px 8px 0 0;
+    padding:2px 8px; margin:0 3px; font-weight:bold; vertical-align:bottom;
+  }
+  .blank .idx{font-size:11px; color:var(--plum-soft); margin-right:5px; font-weight:normal;}
+  .blank.hover{background:#E4F5FF;}
+  .blank.correct{background:var(--babypink);}
+  .blank.wrong{background:#FFD9D9;}
+  .blank .chip{padding:5px 12px; font-size:15px;}
+
+  /* ---------- ROUND 3 ---------- */
+  .sentenceCard{
+    background:var(--white); border-radius:18px; padding:20px; box-shadow:var(--shadow);
+    margin-bottom:20px;
+  }
+  .sentenceCard .original{font-size:18px; margin-bottom:8px;}
+  .sentenceCard .hint{
+    display:inline-block; background:#FFF3D6; color:#8A6A00; font-size:14px; font-weight:bold;
+    padding:4px 12px; border-radius:12px; margin-bottom:14px;
+  }
+  .sentenceCard input[type=text]{
+    width:100%; border:none; border-bottom:3px solid var(--plum-soft); background:transparent;
+    font-size:18px; padding:8px 4px; font-family:inherit; color:var(--plum); outline:none;
+  }
+  .sentenceCard input[type=text]:focus{border-color:var(--coral);}
+  .modelAnswer{
+    margin-top:12px; background:#EAF9EC; border:2px solid var(--leaf); border-radius:12px;
+    padding:10px 14px; font-size:16px; color:#245C24; display:none;
+  }
+  .modelAnswer.show{display:block;}
+  .modelAnswer b{color:#1C7A1C;}
+
+  /* ---------- CELEBRATION ---------- */
+  #celebrateOverlay{
+    position:fixed; inset:0; background:rgba(62,33,69,0.55); display:none;
+    align-items:center; justify-content:center; z-index:200; flex-direction:column; gap:18px; text-align:center;
+  }
+  #celebrateOverlay.show{display:flex;}
+  .celFlowers{font-size:50px; letter-spacing:8px;}
+  .celFlowers span{display:inline-block; animation:bloom 0.6s ease forwards; opacity:0; transform:scale(0);}
+  @keyframes bloom{to{opacity:1; transform:scale(1);}}
+  .celBox{background:white; border-radius:24px; padding:30px 36px; box-shadow:0 20px 40px rgba(0,0,0,0.3);}
+  .celBox h2{color:var(--coral); font-size:26px; margin-bottom:8px;}
+  .confetti{position:fixed; top:-20px; width:10px; height:16px; z-index:199; border-radius:2px;}
+
+  /* ---------- FINAL SCREEN ---------- */
+  #screen-final{align-items:center; justify-content:center; text-align:center; gap:16px;}
+  .finalFlowerField{font-size:44px; letter-spacing:6px;}
+
+  @media (max-width:480px){
+    body{font-size:16px;}
+    .screen{padding:14px 10px 40px;}
+    .roundHead h2{font-size:19px;}
+    .roundHead{margin-bottom:8px;}
+    .instructions{padding:8px 12px; font-size:13px; margin-bottom:10px;}
+    .pool{padding:10px; gap:7px; margin-bottom:12px;}
+    .flowerRow{gap:8px;}
+    .flowerWrap{padding:8px 6px;}
+    .paragraphBox{font-size:17px; line-height:2;}
+    .scoreFlower{width:64px;height:64px;}
+    .examBar{padding:10px 12px;}
+    .examBar .brand span.txt{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="examBar">
+    <div class="brand"><span class="dot"></span><span class="txt">Wortschatz-Prüfung B2</span></div>
+    <div class="steps">
+      <div class="step" id="stepTag1" onclick="goToScreen('r1')">Teil 1</div>
+      <div class="step" id="stepTag2" onclick="goToScreen('r2')">Teil 2</div>
+      <div class="step" id="stepTag3" onclick="goToScreen('r3')">Teil 3</div>
+    </div>
+  </div>
+
+  <!-- START -->
+  <div class="screen active" id="screen-start">
+    <div class="heroFlower">🌼🌸🌼</div>
+    <h1>Wortschatz-Prüfungstraining</h1>
+    <p>Übe Wortschatz zum Thema <b>Schönheitsideale &amp; Instagram Face</b> und gewöhne dich an eine computerbasierte Prüfung. Das Training hat drei Teile: Synonyme finden, Lückentext und Sätze umformulieren.</p>
+    <button class="bigBtn" onclick="goToScreen('r1')">Training starten</button>
+    <div class="teilPicker">
+      <div class="teilPickerLabel">Oder direkt zu einem Teil springen:</div>
+      <div class="teilPickerRow">
+        <button class="bigBtn secondary small" onclick="goToScreen('r1')">Teil 1</button>
+        <button class="bigBtn secondary small" onclick="goToScreen('r2')">Teil 2</button>
+        <button class="bigBtn secondary small" onclick="goToScreen('r3')">Teil 3</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND 1 -->
+  <div class="screen" id="screen-r1">
+    <div class="roundHead">
+      <div class="kicker">Teil 1 · Synonyme</div>
+      <h2>Finde die 4 passenden Synonyme für jede Blüte</h2>
+      <div class="doorTag" id="r1doorTag">Tür 1 / 3</div>
+    </div>
+    <div class="instructions">Ziehe die richtigen Wörter von oben in die weißen Blütenblätter. Du kannst deine Auswahl jederzeit ändern, indem du ein anderes Wort auf ein Blütenblatt ziehst.</div>
+    <div class="pool" id="r1pool"></div>
+    <div class="flowerRow" id="r1flowers"></div>
+    <div class="actionRow">
+      <button class="bigBtn ghost" id="r1backBtn" onclick="r1Back()">← Zurück</button>
+      <button class="bigBtn" id="r1fertigBtn" onclick="r1Fertig()">Fertig ✓</button>
+      <button class="bigBtn leaf" id="r1weiterBtn" style="display:none;" onclick="r1Weiter()">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- ROUND 2 -->
+  <div class="screen" id="screen-r2">
+    <div class="roundHead">
+      <div class="kicker">Teil 2 · Lückentext</div>
+      <h2>„Instagram Face“ — fülle die Lücken</h2>
+    </div>
+    <div class="instructions">Ziehe die passenden Wörter von oben in die 12 Lücken im Text. Der Wortspeicher bleibt fest stehen, nur der Text lässt sich scrollen. Du kannst deine Antworten jederzeit ändern.</div>
+    <div class="r2Top">
+      <div class="scoreFlower"><div class="num" id="r2score">0/12</div><div class="lbl">Punkte</div></div>
+      <div class="pool" id="r2pool"></div>
+    </div>
+    <div class="paragraphBox" id="r2paragraph"></div>
+    <div class="actionRow">
+      <button class="bigBtn ghost" onclick="goToScreen('r1')">← Zurück</button>
+      <button class="bigBtn leaf" id="r2weiterBtn" style="display:none;" onclick="goToScreen('r3')">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- ROUND 3 -->
+  <div class="screen" id="screen-r3">
+    <div class="roundHead">
+      <div class="kicker">Teil 3 · Sätze umformulieren</div>
+      <h2>Schreibe die Sätze mit den vorgegebenen Wörtern um</h2>
+      <div class="doorTag" id="r3doorTag">Tür 1 / 4</div>
+    </div>
+    <div class="instructions">Formuliere jeden Satz mit dem Hinweis-Wort neu. Schreibe deine Antwort auf die Linie. Danach kannst du sie mit der Musterlösung vergleichen.</div>
+    <div id="r3cards"></div>
+    <div class="actionRow">
+      <button class="bigBtn ghost" id="r3backBtn" onclick="r3Back()">← Zurück</button>
+      <button class="bigBtn" id="r3fertigBtn" onclick="r3Fertig()">Fertig ✓</button>
+      <button class="bigBtn leaf" id="r3weiterBtn" style="display:none;" onclick="r3Weiter()">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="screen" id="screen-final">
+    <div class="finalFlowerField">🌼🌸🌻🌷🌼</div>
+    <h1>Herzlichen Glückwunsch!</h1>
+    <p style="font-size:19px; color:var(--plum-soft); max-width:480px;">Du hast das Wortschatz-Prüfungstraining erfolgreich abgeschlossen. Weiter so!</p>
+  </div>
+
+</div>
+
+<div id="celebrateOverlay">
+  <div class="celFlowers" id="celFlowers"></div>
+  <div class="celBox">
+    <h2>Super gemacht! 🎉</h2>
+    <div>Du hast alle 12 Lücken richtig ausgefüllt!</div>
+  </div>
+</div>
+
+<script>
+/* ===================== NAVIGATION ===================== */
+function goToScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  window.scrollTo(0,0);
+  updateSteps(name);
+  if(name==='r1' && !r1Initialized) initRound1();
+  if(name==='r2' && !r2Initialized) initRound2();
+  if(name==='r3' && !r3Initialized) initRound3();
+}
+function updateSteps(name){
+  const map={r1:'stepTag1', r2:'stepTag2', r3:'stepTag3'};
+  ['stepTag1','stepTag2','stepTag3'].forEach(id=>{
+    document.getElementById(id).classList.remove('active','done');
+  });
+  const order=['r1','r2','r3'];
+  const idx=order.indexOf(name);
+  if(name==='final'){
+    order.forEach(n=> document.getElementById(map[n]).classList.add('done'));
+    return;
+  }
+  order.forEach((n,i)=>{
+    const el=document.getElementById(map[n]);
+    if(i<idx) el.classList.add('done');
+    if(i===idx) el.classList.add('active');
+  });
+}
+
+/* ===================== DRAG HELPER (Pointer Events, mouse+touch) ===================== */
+function makeDraggable(chip, onDrop){
+  chip.style.touchAction='none';
+  chip.addEventListener('pointerdown', (e)=>{
+    e.preventDefault();
+    const rect = chip.getBoundingClientRect();
+    const parent = chip.parentElement;
+    const placeholder = document.createElement('span');
+    placeholder.style.display='none';
+    chip.after(placeholder);
+    const offsetX = e.clientX - rect.left;
+    const offsetY = e.clientY - rect.top;
+    const startW = rect.width, startH = rect.height;
+    document.body.appendChild(chip);
+    chip.style.position='fixed';
+    chip.style.left = rect.left+'px';
+    chip.style.top = rect.top+'px';
+    chip.style.width = startW+'px';
+    chip.style.height = startH+'px';
+    chip.style.zIndex = 1000;
+    chip.classList.add('dragging');
+    chip.setPointerCapture(e.pointerId);
+    let lastZone=null;
+
+    function move(ev){
+      chip.style.left = (ev.clientX - offsetX)+'px';
+      chip.style.top = (ev.clientY - offsetY)+'px';
+      chip.style.pointerEvents='none';
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      chip.style.pointerEvents='';
+      const zone = el && el.closest ? el.closest('.dropzone') : null;
+      if(lastZone && lastZone!==zone) lastZone.classList.remove('hover');
+      if(zone) zone.classList.add('hover');
+      lastZone = zone;
+    }
+    function up(ev){
+      chip.removeEventListener('pointermove', move);
+      chip.removeEventListener('pointerup', up);
+      chip.classList.remove('dragging');
+      chip.style.position='';
+      chip.style.left=''; chip.style.top=''; chip.style.width=''; chip.style.height=''; chip.style.zIndex='';
+      if(lastZone) lastZone.classList.remove('hover');
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const zone = el && el.closest ? el.closest('.dropzone') : null;
+      placeholder.remove();
+      onDrop(zone, chip, parent);
+    }
+    chip.addEventListener('pointermove', move);
+    chip.addEventListener('pointerup', up);
+  });
+}
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function makeChip(word){
+  const c=document.createElement('div');
+  c.className='chip';
+  c.textContent=word;
+  c.dataset.word=word;
+  return c;
+}
+
+/* ===================== ROUND 1 : SYNONYME ===================== */
+const round1Data = [
+  { flowers:[
+      {label:'Das Aussehen', correct:['die äußere Hülle','die Erscheinung','das Gesicht','das Äußere'], distract:['der Charakter','die Persönlichkeit']},
+      {label:'Die plastische Chirurgie', correct:['die Schönheitskorrekturen','die Änderungsfleischerei','operative Eingriffe','unter Messer gehen'], distract:['die Physiotherapie','die Hautpflege']}
+  ]},
+  { flowers:[
+      {label:'Die ästhetischen Komplikationen', correct:['die Nebenwirkungen','die Schönheitsfehler','die Folgeschäden','die unerwünschten ästhetischen Ergebnisse'], distract:['die Behandlungskosten','der Heilungsprozess']},
+      {label:'Makellos', correct:['fehlerfrei','vollkommen','rein','ebenmäßig'], distract:['künstlich','auffällig']}
+  ]},
+  { flowers:[
+      {label:'Die Unsicherheit', correct:['der Selbstzweifel','die Nervosität','die innere Unruhe','das mangelnde Selbstvertrauen'], distract:['die Gelassenheit','der Mut']},
+      {label:'Die Selbstakzeptanz', correct:['die Selbstannahme','die Selbstanerkennung','der innere Frieden','das Selbstwertgefühl'], distract:['die Selbstkritik','der Perfektionismus']}
+  ]}
+];
+let r1Initialized=false;
+let r1DoorIndex=0;
+// Per-door persistent state so navigating with Zurück/Weiter never loses work
+const r1DoorState = round1Data.map(door => ({
+  slots: door.flowers.map(f => new Array(f.correct.length).fill(null)), // words currently placed
+  checked: false,   // Fertig was pressed
+  revealed: false,  // 10s reveal has completed
+  correctness: door.flowers.map(f => new Array(f.correct.length).fill(null)) // 'correct'/'wrong'
+}));
+
+function initRound1(){
+  r1Initialized=true;
+  renderR1Door();
+}
+
+function r1CollectSlotsIntoState(){
+  const state = r1DoorState[r1DoorIndex];
+  document.querySelectorAll('#r1flowers .flowerWrap').forEach((wrap, fi)=>{
+    wrap.querySelectorAll('.slot').forEach((slotEl, si)=>{
+      const chip = slotEl.querySelector('.chip');
+      state.slots[fi][si] = chip ? chip.dataset.word : null;
+    });
+  });
+}
+
+function renderR1Door(){
+  const state = r1DoorState[r1DoorIndex];
+  document.getElementById('r1doorTag').textContent = `Tür ${r1DoorIndex+1} / ${round1Data.length}`;
+  const backBtn = document.getElementById('r1backBtn');
+  const fertigBtn = document.getElementById('r1fertigBtn');
+  const weiterBtn = document.getElementById('r1weiterBtn');
+  backBtn.style.display='inline-block';
+
+  const door = round1Data[r1DoorIndex];
+  const pool = document.getElementById('r1pool');
+  const flowersEl = document.getElementById('r1flowers');
+  pool.innerHTML=''; flowersEl.innerHTML='';
+
+  // words already placed in this door's saved state
+  const placedWords = state.slots.flat().filter(w=>w);
+  let allWords=[];
+  door.flowers.forEach(f=> allWords = allWords.concat(f.correct, f.distract));
+  const poolWords = shuffle(allWords.filter(w=>!placedWords.includes(w)));
+
+  function attachDrag(chip){
+    makeDraggable(chip, (zone, chipEl)=>{
+      if(zone && zone.classList.contains('slot')){
+        const existing = zone.querySelector('.chip');
+        if(existing) pool.appendChild(existing);
+        zone.appendChild(chipEl);
+        zone.classList.remove('empty');
+      } else {
+        pool.appendChild(chipEl);
+      }
+    });
+  }
+
+  if(!state.checked){
+    poolWords.forEach(w=>{
+      const chip = makeChip(w);
+      pool.appendChild(chip);
+      attachDrag(chip);
+    });
+  }
+
+  door.flowers.forEach((f, fi)=>{
+    const wrap = document.createElement('div');
+    wrap.className='flowerWrap';
+    const slotsHtml = f.correct.map(()=>`<div class="slot dropzone empty"></div>`).join('');
+    wrap.innerHTML = `<div class="flowerLabel">${f.label}</div>
+      <div class="slotList">${slotsHtml}</div>`;
+    flowersEl.appendChild(wrap);
+    const slotEls = wrap.querySelectorAll('.slot');
+    slotEls.forEach((slotEl, si)=>{
+      const word = state.slots[fi][si];
+      if(word){
+        const chip = makeChip(word);
+        slotEl.appendChild(chip);
+        slotEl.classList.remove('empty');
+        if(!state.checked) attachDrag(chip);
+      }
+      if(state.checked){
+        const cls = state.correctness[fi][si];
+        if(cls) slotEl.classList.add(cls);
+      }
+    });
+  });
+
+  if(!state.checked){
+    fertigBtn.style.display='inline-block';
+    fertigBtn.disabled=false;
+    weiterBtn.style.display='none';
+  } else if(!state.revealed){
+    fertigBtn.style.display='none';
+    weiterBtn.style.display='none';
+  } else {
+    fertigBtn.style.display='none';
+    weiterBtn.style.display='inline-block';
+  }
+}
+
+function r1Fertig(){
+  r1CollectSlotsIntoState();
+  const state = r1DoorState[r1DoorIndex];
+  const door = round1Data[r1DoorIndex];
+  state.checked = true;
+  document.getElementById('r1fertigBtn').disabled=true;
+
+  let missingByFlower=[];
+  door.flowers.forEach((f, fi)=>{
+    const filled = state.slots[fi];
+    filled.forEach((word, si)=>{
+      if(word){
+        state.correctness[fi][si] = f.correct.includes(word) ? 'correct' : 'wrong';
+      } else {
+        state.correctness[fi][si] = 'wrong';
+      }
+    });
+    const filledWords = filled.filter(w=>w);
+    missingByFlower.push(f.correct.filter(w=>!filledWords.includes(w)));
+  });
+  renderR1Door(); // show checked colors immediately
+
+  const doorAtCheckTime = r1DoorIndex;
+  setTimeout(()=>{
+    door.flowers.forEach((f, fi)=>{
+      let mi=0;
+      state.correctness[fi].forEach((c, si)=>{
+        if(c==='wrong'){
+          state.slots[fi][si] = missingByFlower[fi][mi] || state.slots[fi][si];
+          mi++;
+          state.correctness[fi][si]='correct';
+        }
+      });
+    });
+    state.revealed = true;
+    if(r1DoorIndex === doorAtCheckTime){
+      renderR1Door();
+    }
+  }, 10000);
+}
+
+function r1Weiter(){
+  r1DoorIndex++;
+  if(r1DoorIndex >= round1Data.length){
+    goToScreen('r2');
+  } else {
+    renderR1Door();
+  }
+}
+
+function r1Back(){
+  r1CollectSlotsIntoState();
+  if(r1DoorIndex > 0){
+    r1DoorIndex--;
+    renderR1Door();
+  } else {
+    goToScreen('start');
+  }
+}
+
+/* ===================== ROUND 2 : LÜCKENTEXT ===================== */
+const round2Segments = [
+  {text:'Das sogenannte „Instagram Face“ wurde von der Journalistin Jia Tolentino '},
+  {blank:1, answer:'beschrieben'},
+  {text:'. Es steht für ein stark standardisiertes Schönheitsideal, das von den sozialen Medien '},
+  {blank:2, answer:'gestaltet'},
+  {text:' wird. Doch was sind typische Schönheitsideale in dem Zusammenhang? Typisch sind Merkmale wie glatte Haut, volle Lippen, '},
+  {blank:3, answer:'hohe'},
+  {text:' Wangenknochen und lange Wimpern.'},
+  {text:' Eine Studie untersuchte, wie Instagram-Inhalte, etwa Beauty- und Body-Positive-Posts, mit dem Körperbild und der '},
+  {blank:4, answer:'Selbstwahrnehmung'},
+  {text:' zusammenhängen. Dabei zeigte sich: Allein der Konsum solcher Inhalte führt unbedingt zu '},
+  {blank:5, answer:'Problemen'},
+  {text:' mit dem eigenen Körperbild.'},
+  {text:' Entscheidender ist die Reaktion auf die Inhalte: Wenn Menschen sich auf Instagram häufiger mit anderen '},
+  {blank:6, answer:'vergleichen'},
+  {text:' oder bestimmte Influencer-Schönheitsideale übernehmen, kann das mit einem schlechteren Körperbild '},
+  {blank:7, answer:'verbunden'},
+  {text:' sein. Die Schönheitsideale in Social Media tragen dann womöglich dazu bei, dass Nutzende ihren Körper '},
+  {blank:8, answer:'kritischer'},
+  {text:' sehen und damit unzufriedener sind.'},
+  {text:' In den sozialen Medien sind häufig dieselben Darstellungen im '},
+  {blank:9, answer:'Umlauf'},
+  {text:'. Sie zeigen oft schwer erreichbare und relativ '},
+  {blank:10, answer:'einheitliche'},
+  {text:' Schönheitsideale, etwa sehr schlanke, glatte und jugendlich wirkende Körper bei Frauen sowie muskulöse, stark definierte Körper bei Männern. Diese verbreiteten idealisierten, auf dem Aussehen '},
+  {blank:11, answer:'basierenden'},
+  {text:' Bilder sind bereits seit Langem aus den Massenmedien bekannt – damit wird vor allem für Produkte '},
+  {blank:12, answer:'geworben'},
+  {text:'.'}
+];
+let r2Initialized=false;
+let r2FilledCorrect=0;
+
+function initRound2(){
+  r2Initialized=true;
+  const pool = document.getElementById('r2pool');
+  const para = document.getElementById('r2paragraph');
+  pool.innerHTML=''; para.innerHTML='<h3>„Instagram Face“: Welche Schönheitsideale verbreiten sich in den sozialen Medien?</h3>';
+
+  const answers = shuffle(round2Segments.filter(s=>s.blank).map(s=>s.answer));
+  answers.forEach(w=>{
+    const chip = makeChip(w);
+    pool.appendChild(chip);
+    makeDraggable(chip, (zone, chipEl)=>{
+      if(zone && zone.classList.contains('blank')){
+        const existing = zone.querySelector('.chip');
+        if(existing) pool.appendChild(existing);
+        zone.appendChild(chipEl);
+        checkBlank(zone);
+      } else {
+        pool.appendChild(chipEl);
+      }
+      recomputeScore();
+    });
+  });
+
+  round2Segments.forEach(seg=>{
+    if(seg.text){
+      para.appendChild(document.createTextNode(seg.text));
+    } else if(seg.blank){
+      const span = document.createElement('span');
+      span.className='blank dropzone';
+      span.dataset.blank = seg.blank;
+      span.dataset.answer = seg.answer;
+      span.innerHTML = `<span class="idx">${seg.blank}</span>`;
+      para.appendChild(span);
+    }
+  });
+}
+function checkBlank(zone){
+  const chip = zone.querySelector('.chip');
+  zone.classList.remove('correct','wrong');
+  if(chip){
+    if(chip.dataset.word === zone.dataset.answer) zone.classList.add('correct');
+    else zone.classList.add('wrong');
+  }
+}
+function recomputeScore(){
+  const blanks = document.querySelectorAll('#r2paragraph .blank');
+  let count=0;
+  blanks.forEach(b=>{
+    const chip=b.querySelector('.chip');
+    if(chip && chip.dataset.word===b.dataset.answer) count++;
+  });
+  document.getElementById('r2score').textContent = count+'/12';
+  if(count===12 && r2FilledCorrect<12){
+    r2FilledCorrect=12;
+    celebrateRound2();
+  } else if(count<12){
+    r2FilledCorrect=count;
+  }
+}
+
+function celebrateRound2(){
+  const overlay = document.getElementById('celebrateOverlay');
+  const celFlowers = document.getElementById('celFlowers');
+  celFlowers.innerHTML='';
+  const emojis=['🌼','🌸','🌻','🌷','🌺'];
+  emojis.forEach((e,i)=>{
+    const span=document.createElement('span');
+    span.textContent=e;
+    span.style.animationDelay=(i*0.15)+'s';
+    celFlowers.appendChild(span);
+  });
+  overlay.classList.add('show');
+  launchConfetti();
+  playApplause();
+  setTimeout(()=>{
+    overlay.classList.remove('show');
+    document.getElementById('r2weiterBtn').style.display='inline-block';
+  }, 2600);
+}
+function launchConfetti(){
+  const colors=['#FFD23F','#FF6F91','#3FB8E8','#6FCF6F','#8E5FE0'];
+  for(let i=0;i<60;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(c);
+    const duration = 1800+Math.random()*1200;
+    c.animate([
+      {transform:`translateY(0) rotate(0deg)`, opacity:1},
+      {transform:`translateY(100vh) rotate(${360+Math.random()*360}deg)`, opacity:0.9}
+    ], {duration, easing:'ease-in'});
+    setTimeout(()=>c.remove(), duration);
+  }
+}
+function playApplause(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const clapCount = 14;
+    for(let i=0;i<clapCount;i++){
+      const t = ctx.currentTime + i*0.09 + Math.random()*0.03;
+      const bufferSize = ctx.sampleRate*0.06;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let j=0;j<bufferSize;j++) data[j] = (Math.random()*2-1) * (1-j/bufferSize);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.35+Math.random()*0.2, t);
+      const filter = ctx.createBiquadFilter();
+      filter.type='highpass'; filter.frequency.value=1500;
+      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.start(t);
+    }
+  }catch(e){ /* audio not available, ignore */ }
+}
+
+/* ===================== ROUND 3 : SÄTZE UMFORMULIEREN ===================== */
+const round3Sentences = [
+  {original:'Weil sie unrealistischen Schönheitsidealen entsprechen wollen, lassen sich viele Menschen operieren.', hint:'Aus dem Wunsch, ... zu Infinitiv / etwas (Dativ) Rechnung tragen', model:'Aus dem Wunsch, unrealistischen Schönheitsidealen Rechnung zu tragen, lassen sich viele Menschen operieren.'},
+  {original:'Auch auf die Risiken ist man sich durchaus bewusst, doch die Zahl der Eingriffe steigt stetig an.', hint:'obwohl | Kenntnis von etw. haben', model:'Obwohl man Kenntnis von den Risiken hat, steigt die Zahl der Eingriffe stetig an.'},
+  {original:'Die Nachfrage steigt zwar stark an, doch gleichzeitig überfluten immer mehr unqualifizierte Anbieter den Markt.', hint:'während + Gen / der Anstieg', model:'Während des starken Anstiegs der Nachfrage überfluten immer mehr unqualifizierte Anbieter den Markt.'},
+  {original:'Manche Patienten wählen einen Eingriff, damit sie an Selbstbewusstsein gewinnen.', hint:'zwecks + Gen / die Stärkung', model:'Manche Patienten wählen einen Eingriff zwecks Stärkung ihres Selbstbewusstseins.'},
+  {original:'Bei einem Vergleich mit bearbeiteten Bildern im Internet entwickeln junge Menschen leicht Unsicherheit.', hint:'sobald / sich mit Dativ messen', model:'Sobald junge Menschen sich mit bearbeiteten Bildern im Internet messen, entwickeln sie leicht Unsicherheit.'},
+  {original:'Mangels klarer gesetzlicher Regelungen kann in vielen Ländern fast jeder ästhetische Eingriffe anbieten.', hint:'sodass / die Regelung fehlen', model:'In vielen Ländern fehlen klare gesetzliche Regelungen, sodass fast jeder ästhetische Eingriffe anbieten kann.'},
+  {original:'Wenn Menschen in Krisenzeiten mit Unsicherheit umgehen müssen, legen sie oft mehr Wert auf ihr Aussehen.', hint:'bei / richten Aufmerksamkeit auf + Akk', model:'Bei Unsicherheit in Krisenzeiten richten Menschen ihre Aufmerksamkeit oft stärker auf ihr Aussehen.'}
+];
+const round3Doors = [[0,1],[2,3],[4,5],[6]];
+let r3Initialized=false;
+let r3DoorIndex=0;
+// Persisted per-sentence state so Zurück/Weiter never lose typed answers
+const r3AnswerState = round3Sentences.map(()=>'');
+const r3RevealedDoors = round3Doors.map(()=>false);
+
+function initRound3(){
+  r3Initialized=true;
+  renderR3Door();
+}
+function renderR3Door(){
+  document.getElementById('r3doorTag').textContent = `Tür ${r3DoorIndex+1} / ${round3Doors.length}`;
+  const revealed = r3RevealedDoors[r3DoorIndex];
+  document.getElementById('r3fertigBtn').style.display = revealed ? 'none' : 'inline-block';
+  document.getElementById('r3weiterBtn').style.display = revealed ? 'inline-block' : 'none';
+  const cardsEl = document.getElementById('r3cards');
+  cardsEl.innerHTML='';
+  const idxList = round3Doors[r3DoorIndex];
+  idxList.forEach(i=>{
+    const s = round3Sentences[i];
+    const card = document.createElement('div');
+    card.className='sentenceCard';
+    const savedValue = r3AnswerState[i] || '';
+    card.innerHTML = `
+      <div class="original">${s.original}</div>
+      <div class="hint">Hinweis: ${s.hint}</div>
+      <input type="text" placeholder="Schreibe deine Antwort hier..." data-idx="${i}" value="${savedValue.replace(/"/g,'&quot;')}">
+      <div class="modelAnswer${revealed?' show':''}" data-idx="${i}"><b>Musterlösung:</b> ${s.model}</div>
+    `;
+    cardsEl.appendChild(card);
+    const inputEl = card.querySelector('input');
+    inputEl.addEventListener('input', ()=>{ r3AnswerState[i] = inputEl.value; });
+  });
+}
+function r3Fertig(){
+  document.querySelectorAll('#r3cards input[type=text]').forEach(inp=>{
+    r3AnswerState[inp.dataset.idx] = inp.value;
+  });
+  r3RevealedDoors[r3DoorIndex] = true;
+  document.querySelectorAll('#r3cards .modelAnswer').forEach(m=>m.classList.add('show'));
+  document.getElementById('r3fertigBtn').style.display='none';
+  document.getElementById('r3weiterBtn').style.display='inline-block';
+}
+function r3Weiter(){
+  r3DoorIndex++;
+  if(r3DoorIndex >= round3Doors.length){
+    goToScreen('final');
+  } else {
+    renderR3Door();
+  }
+}
+function r3Back(){
+  document.querySelectorAll('#r3cards input[type=text]').forEach(inp=>{
+    r3AnswerState[inp.dataset.idx] = inp.value;
+  });
+  if(r3DoorIndex > 0){
+    r3DoorIndex--;
+    renderR3Door();
+  } else {
+    goToScreen('r2');
+  }
+}
+
+</script>
+</body>
+</html>
